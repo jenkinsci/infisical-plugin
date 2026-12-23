@@ -14,7 +14,7 @@ import io.jenkins.plugins.infisicaljenkins.credentials.InfisicalCredential;
 import io.jenkins.plugins.infisicaljenkins.exception.InfisicalPluginException;
 import java.io.Serializable;
 import java.util.List;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
