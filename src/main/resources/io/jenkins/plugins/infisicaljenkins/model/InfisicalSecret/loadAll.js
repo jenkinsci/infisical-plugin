@@ -26,7 +26,15 @@ Behaviour.specify(
             }
             var controls = container.querySelectorAll("input, select, textarea, button");
             for (var i = 0; i < controls.length; i++) {
-                controls[i].disabled = hide;
+                if (hide) {
+                    if (!controls[i].disabled) {
+                        controls[i].disabled = true;
+                        controls[i].setAttribute("data-infisical-disabled", "true");
+                    }
+                } else if (controls[i].hasAttribute("data-infisical-disabled")) {
+                    controls[i].disabled = false;
+                    controls[i].removeAttribute("data-infisical-disabled");
+                }
             }
         }
 

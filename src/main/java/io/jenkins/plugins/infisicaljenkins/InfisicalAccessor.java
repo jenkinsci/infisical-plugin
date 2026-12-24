@@ -86,6 +86,9 @@ public class InfisicalAccessor implements Serializable {
         }
 
         List<InfisicalSecretValue> infisicalSecretValues = infisicalSecret.getSecretValues();
+        if (infisicalSecretValues == null || infisicalSecretValues.isEmpty()) {
+            return Collections.emptyList();
+        }
         List<SingleSecretResponse> secretsToReturn = new ArrayList<>();
 
         infisicalSecretValues.forEach(secretValue -> {
@@ -163,7 +166,7 @@ public class InfisicalAccessor implements Serializable {
             // in the environmentVariables. If they are not present, we need to throw an
             // exception.
 
-            if (!infisicalSecret.isLoadAll()) {
+            if (!infisicalSecret.isLoadAll() && infisicalSecret.getSecretValues() != null) {
                 for (InfisicalSecretValue secretValue : infisicalSecret.getSecretValues()) {
                     if (secretValue.getIsRequired()) {
                         if (!environmentVariables.containsKey(secretValue.getInfisicalKey())) {

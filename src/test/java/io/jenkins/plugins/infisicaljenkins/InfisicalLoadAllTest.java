@@ -115,6 +115,21 @@ public class InfisicalLoadAllTest {
     }
 
     @Test
+    public void loadAllFalseWithNullSecretValuesReturnsEmptyWithoutNpe() throws Exception {
+        InfisicalSecret secret = new InfisicalSecret("/", true, null);
+        assertFalse(secret.isLoadAll());
+
+        List<SingleSecretResponse> fakeResponse =
+                Collections.singletonList(new SingleSecretResponse("MY_SECRET", "super-secret-value", "/", "1"));
+
+        InfisicalAccessor accessor = stubAccessor(fakeResponse, new AtomicInteger());
+        Map<String, String> result =
+                accessor.fetchInfisicalSecrets(build, logger, new EnvVars(), config, Collections.singletonList(secret));
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
     public void loadAllTrueWithSecretValuesThrowsAbortException() {
         InfisicalSecretValue value = new InfisicalSecretValue("MY_SECRET");
         InfisicalSecret secret = new InfisicalSecret("/", true, Collections.singletonList(value));
