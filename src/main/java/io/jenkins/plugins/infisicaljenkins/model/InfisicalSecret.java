@@ -8,11 +8,13 @@ import hudson.model.Descriptor;
 import java.util.List;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.DataBoundSetter;
 
 public class InfisicalSecret extends AbstractDescribableImpl<InfisicalSecret> {
 
     private String path;
     private boolean includeImports;
+    private boolean loadAll = false;
 
     private List<InfisicalSecretValue> secretValues;
 
@@ -48,6 +50,15 @@ public class InfisicalSecret extends AbstractDescribableImpl<InfisicalSecret> {
 
     public List<InfisicalSecretValue> getSecretValues() {
         return this.secretValues;
+    }
+
+    @DataBoundSetter
+    public void setLoadAll(boolean loadAll) {
+        this.loadAll = loadAll;
+    }
+
+    public boolean isLoadAll() {
+        return this.loadAll;
     }
 
     @Symbol("infisicalSecret")

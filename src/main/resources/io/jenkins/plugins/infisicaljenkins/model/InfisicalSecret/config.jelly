@@ -1,5 +1,6 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form">
+  <st:adjunct includes="io.jenkins.plugins.infisicaljenkins.model.InfisicalSecret.loadAll"/>
 
   <f:entry title="Path" field="path">
     <f:textbox default="${descriptor.DEFAULT_PATH}"/>
@@ -9,9 +10,15 @@
     <f:checkbox title="Include imports" default="${descriptor.DEFAULT_INCLUDE_IMPORTS}" />
   </f:entry>
 
-  <f:entry>
-    <f:repeatableProperty field="secretValues" minimum="1" add="Add key/value pair"/>
+  <f:entry field="loadAll">
+    <f:checkbox title="Load All Secrets" default="false" class="infisical-load-all-checkbox" />
   </f:entry>
+
+  <div class="infisical-secret-values-container">
+    <f:entry>
+      <f:repeatableProperty field="secretValues" minimum="0" add="Add key/value pair"/>
+    </f:entry>
+  </div>
 
   <f:entry title="">
     <div align="right">
