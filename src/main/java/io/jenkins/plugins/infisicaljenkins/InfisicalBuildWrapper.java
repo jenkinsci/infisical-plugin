@@ -2,6 +2,7 @@ package io.jenkins.plugins.infisicaljenkins;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.AbortException;
 import hudson.EnvVars;
 import hudson.Extension;
 import hudson.ExtensionList;
@@ -17,6 +18,7 @@ import io.jenkins.plugins.infisicaljenkins.configuration.InfisicalConfiguration;
 import io.jenkins.plugins.infisicaljenkins.exception.InfisicalPluginException;
 import io.jenkins.plugins.infisicaljenkins.log.MaskingConsoleLogFilter;
 import io.jenkins.plugins.infisicaljenkins.model.InfisicalSecret;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,7 +63,8 @@ public class InfisicalBuildWrapper extends SimpleBuildWrapper {
             FilePath workspace,
             Launcher launcher,
             TaskListener listener,
-            EnvVars initialEnvironment) {
+            EnvVars initialEnvironment)
+            throws IOException, InterruptedException {
         logger = listener.getLogger();
         pullAndMergeConfiguration(build);
 
@@ -89,7 +92,7 @@ public class InfisicalBuildWrapper extends SimpleBuildWrapper {
     }
 
     protected void provideEnvironmentVariablesFromInfisical(
-            Context context, @SuppressWarnings({"rawtypes"}) Run build, EnvVars envVars) {
+            Context context, @SuppressWarnings({"rawtypes"}) Run build, EnvVars envVars) throws AbortException {
 
         if (configuration == null) {
             throw new InfisicalPluginException("No configuration found - please configure the Infisical Plugin.");

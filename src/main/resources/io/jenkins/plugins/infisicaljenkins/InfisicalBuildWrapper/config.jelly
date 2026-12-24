@@ -1,5 +1,7 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form">
+  <st:adjunct includes="io.jenkins.plugins.infisicaljenkins.model.InfisicalSecret.loadAll"/>
+
   <f:section title="Infisical Plugin">
     <f:property field="configuration"/>
   </f:section>

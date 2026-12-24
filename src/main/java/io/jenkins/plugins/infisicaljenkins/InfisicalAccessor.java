@@ -4,6 +4,7 @@ import com.cloudbees.plugins.credentials.CredentialsMatchers;
 import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.CredentialsUnavailableException;
 import com.cloudbees.plugins.credentials.matchers.IdMatcher;
+import hudson.AbortException;
 import hudson.EnvVars;
 import hudson.ExtensionList;
 import hudson.model.Run;
@@ -57,18 +58,26 @@ public class InfisicalAccessor implements Serializable {
         return configuration;
     }
 
-    private List<SingleSecretResponse> readSecretsFromInfisical(InfisicalSecret infisicalSecret, PrintStream logger) {
-
-        // Fetch all secrets in the project, environment, and path
-        List<SingleSecretResponse> allSecretsInPath = InfisicalSecrets.getSecrets(
+    List<SingleSecretResponse> getSecretsFromInfisical(InfisicalSecret infisicalSecret, PrintStream logger) {
+        return InfisicalSecrets.getSecrets(
                 configuration,
                 this.credential,
                 infisicalSecret.getPath(),
                 infisicalSecret.getIncludeImports(),
                 false,
                 logger);
+    }
+
+    private List<SingleSecretResponse> readSecretsFromInfisical(InfisicalSecret infisicalSecret, PrintStream logger) {
+
+        // Fetch all secrets in the project, environment, and path
+        List<SingleSecretResponse> allSecretsInPath = getSecretsFromInfisical(infisicalSecret, logger);
 
         logger.printf("Found %d secrets in path: %s%n", allSecretsInPath.size(), infisicalSecret.getPath());
+
+        if (infisicalSecret.isLoadAll()) {
+            return allSecretsInPath;
+        }
 
         // Create a key-secret map for fast(er) lookup
         Map<String, SingleSecretResponse> map = new HashMap<>();
@@ -94,7 +103,16 @@ public class InfisicalAccessor implements Serializable {
             PrintStream logger,
             EnvVars envVars,
             InfisicalConfiguration initialConfiguration,
-            List<InfisicalSecret> infisicalSecrets) {
+            List<InfisicalSecret> infisicalSecrets)
+            throws AbortException {
+        for (InfisicalSecret infisicalSecret : infisicalSecrets) {
+            List<InfisicalSecretValue> secretValues = infisicalSecret.getSecretValues();
+            if (infisicalSecret.isLoadAll() && secretValues != null && !secretValues.isEmpty()) {
+                throw new AbortException(
+                        "Cannot specify both loadAll: true and secretValues in the same infisicalSecret block");
+            }
+        }
+
         Map<String, String> environmentVariables = new HashMap<>();
 
         InfisicalConfiguration config = pullAndMergeConfiguration(run, initialConfiguration);
@@ -145,12 +163,14 @@ public class InfisicalAccessor implements Serializable {
             // in the environmentVariables. If they are not present, we need to throw an
             // exception.
 
-            for (InfisicalSecretValue secretValue : infisicalSecret.getSecretValues()) {
-                if (secretValue.getIsRequired()) {
-                    if (!environmentVariables.containsKey(secretValue.getInfisicalKey())) {
-                        throw new InfisicalPluginException(String.format(
-                                "Secret %s is required but not found in Infisical in path %s",
-                                secretValue.getInfisicalKey(), infisicalSecret.getPath()));
+            if (!infisicalSecret.isLoadAll()) {
+                for (InfisicalSecretValue secretValue : infisicalSecret.getSecretValues()) {
+                    if (secretValue.getIsRequired()) {
+                        if (!environmentVariables.containsKey(secretValue.getInfisicalKey())) {
+                            throw new InfisicalPluginException(String.format(
+                                    "Secret %s is required but not found in Infisical in path %s",
+                                    secretValue.getInfisicalKey(), infisicalSecret.getPath()));
+                        }
                     }
                 }
             }
