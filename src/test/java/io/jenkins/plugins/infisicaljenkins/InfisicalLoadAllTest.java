@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -127,6 +128,64 @@ public class InfisicalLoadAllTest {
                 accessor.fetchInfisicalSecrets(build, logger, new EnvVars(), config, Collections.singletonList(secret));
 
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void mixedPathsWithIndividualSecretValuesAndLoadAll() throws Exception {
+        InfisicalSecretValue rootKey = new InfisicalSecretValue("ROOT_SECRET");
+        rootKey.setIsRequired(true);
+        InfisicalSecretValue sharedKey = new InfisicalSecretValue("SHARED_KEY");
+        sharedKey.setIsRequired(true);
+        InfisicalSecret rootSecret = new InfisicalSecret("/", true, Arrays.asList(rootKey, sharedKey));
+
+        InfisicalSecret demoSecret = new InfisicalSecret("/demo", false, null);
+        demoSecret.setLoadAll(true);
+
+        Map<String, List<SingleSecretResponse>> responsesByPath = new HashMap<>();
+        responsesByPath.put(
+                "/",
+                Arrays.asList(
+                        new SingleSecretResponse("ROOT_SECRET", "root-val", "/", "1"),
+                        new SingleSecretResponse("SHARED_KEY", "from-root", "/", "2"),
+                        new SingleSecretResponse("IGNORED_ROOT", "ignored-val", "/", "3")));
+        responsesByPath.put(
+                "/demo",
+                Arrays.asList(
+                        new SingleSecretResponse("DEMO_A", "demo-val-a", "/demo", "4"),
+                        new SingleSecretResponse("DEMO_B", "demo-val-b", "/demo", "5"),
+                        new SingleSecretResponse("SHARED_KEY", "from-demo", "/demo", "6")));
+
+        List<String> requestedPaths = new ArrayList<>();
+        InfisicalAccessor accessor = new InfisicalAccessor() {
+            @Override
+            List<SingleSecretResponse> getSecretsFromInfisical(InfisicalSecret infisicalSecret, PrintStream log) {
+                requestedPaths.add(infisicalSecret.getPath());
+                return responsesByPath.getOrDefault(infisicalSecret.getPath(), Collections.emptyList());
+            }
+        };
+
+        Map<String, String> result = accessor.fetchInfisicalSecrets(
+                build, logger, new EnvVars(), config, Arrays.asList(rootSecret, demoSecret));
+
+        assertEquals(Arrays.asList("/", "/demo"), requestedPaths);
+        assertEquals(4, result.size());
+        assertEquals("root-val", result.get("ROOT_SECRET"));
+        assertEquals("demo-val-a", result.get("DEMO_A"));
+        assertEquals("demo-val-b", result.get("DEMO_B"));
+        assertEquals("from-demo", result.get("SHARED_KEY"));
+        assertFalse(result.containsKey("IGNORED_ROOT"));
+
+        ByteArrayOutputStream maskedOut = new ByteArrayOutputStream();
+        MaskingConsoleLogFilter filter =
+                new MaskingConsoleLogFilter(StandardCharsets.UTF_8.name(), new ArrayList<>(result.values()));
+        try (OutputStream decorated = filter.decorateLogger(build, maskedOut)) {
+            decorated.write("values: root-val demo-val-a demo-val-b from-demo\n".getBytes(StandardCharsets.UTF_8));
+        }
+        String output = maskedOut.toString(StandardCharsets.UTF_8);
+        assertFalse(output.contains("root-val"));
+        assertFalse(output.contains("demo-val-a"));
+        assertFalse(output.contains("demo-val-b"));
+        assertFalse(output.contains("from-demo"));
     }
 
     @Test
